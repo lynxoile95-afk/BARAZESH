@@ -173,8 +173,8 @@ export const PlInvoiceWizard: React.FC<Props> = ({
       const res = await apiFetch<any>(`/api/cases/${caseId}/compare-pl-invoice`, {
         method: "POST",
         body: JSON.stringify({
-          packing_list_items: validPl,
-          invoice_items: validInv,
+          packing_list_items: plItems,
+          invoice_items: invItems,
         }),
       });
       if (res.error) {
