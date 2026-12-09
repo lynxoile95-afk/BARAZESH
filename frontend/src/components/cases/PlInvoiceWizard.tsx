@@ -53,6 +53,9 @@ export const PlInvoiceWizard: React.FC<Props> = ({
     page_done: 0,
     page_total: 0,
   });
+  const [plPageNum, setPlPageNum] = useState(1);
+  const [invPageNum, setInvPageNum] = useState(1);
+  const PAGE_SIZE = 20;
   const [invJob, setInvJob] = useState<{ percent: number; stage: string; page_done: number; page_total: number }>({
     percent: 0,
     stage: "",
@@ -599,6 +602,32 @@ export const PlInvoiceWizard: React.FC<Props> = ({
                 )}
               </span>
             </h3>
+            <button
+              type="button"
+              onClick={async () => {
+                const token = localStorage.getItem("access_token") || "";
+                const res = await fetch(`/api/cases/${caseId}/export-reconciliation-xlsx`, {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                  },
+                  body: JSON.stringify(report),
+                });
+                if (res.ok) {
+                  const blob = await res.blob();
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `Report_case_${caseId}.xlsx`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#0f6b78] text-white text-xs font-semibold hover:opacity-90"
+            >
+              {tText(lang, "دانلود گزارش اکسل (Report.xlsx)", "Download Excel (Report.xlsx)")}
+            </button>
             <span
               className="px-3 py-1 rounded-full text-xs font-bold"
               style={{

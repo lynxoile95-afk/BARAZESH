@@ -339,3 +339,127 @@ def reconcile_pl_and_invoice(
         "no_pl_uploaded": sum(1 for r in results if r["status"] == "NO_PL_UPLOADED"),
     }
     return {"summary": summary, "items": results}
+
+
+def ensure_row_sequence_completeness(
+    rows: list[dict[str, Any]],
+    expected_max: int = 82,
+) -> dict[str, Any]:
+    """
+    Guarantee every ROW NO. from 1..expected_max exists as a record.
+    Any missing ROW NO. gets a NEEDS_REVIEW / UNREADABLE / 0% OCR placeholder.
+    Also computes PART 1..4 weight sums.
+    """
+    by_rno: dict[int, list[dict[str, Any]]] = {}
+    for r in rows:
+        rno = int(r.get("row_number") or 0)
+        if rno > 0:
+            by_rno.setdefault(rno, []).append(r)
+
+    max_rno = max(expected_max, max(by_rno.keys(), default=0))
+    complete_rows: list[dict[str, Any]] = []
+    missing_rnos: list[int] = []
+
+    for rno in range(1, max_rno + 1):
+        if rno in by_rno:
+            complete_rows.extend(by_rno[rno])
+        else:
+            missing_rnos.append(rno)
+            complete_rows.append({
+                "row_number": rno,
+                "packing_no": "UNREADABLE",
+                "raw_packing_no": "UNREADABLE",
+                "status": "NEEDS_REVIEW",
+                "ocr_confidence": 0,
+                "gross_weight_kg": 0.0,
+            })
+
+    part_totals: dict[str, float] = {"PART 1": 0.0, "PART 2": 0.0, "PART 3": 0.0, "PART 4": 0.0}
+    for r in complete_rows:
+        p = str(r.get("part_no") or "").upper().replace("0", "").strip()
+        w = float(r.get("gross_weight_kg") or 0.0)
+        if "1" in p:
+            part_totals["PART 1"] += w
+        elif "2" in p:
+            part_totals["PART 2"] += w
+        elif "3" in p:
+            part_totals["PART 3"] += w
+        elif "4" in p:
+            part_totals["PART 4"] += w
+
+    return {
+        "rows": complete_rows,
+        "found_count": max_rno - len(missing_rnos),
+        "expected_count": max_rno,
+        "missing_row_numbers": missing_rnos,
+        "part_totals": part_totals,
+        "completeness_ok": len(missing_rnos) == 0,
+    }
+
+
+def parse_eu_or_us_number(val: Any) -> float | None:
+    """Parse both '26200,00' (EU) and '26,200' (US) formats into float."""
+    if val is None:
+        return None
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = str(val).strip()
+    if not s:
+        return None
+    if "," in s and "." not in s:
+        parts = s.split(",")
+        if len(parts) == 2 and len(parts[1]) == 2:
+            s = parts[0] + "." + parts[1]
+        else:
+            s = s.replace(",", "")
+    else:
+        s = s.replace(",", "")
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def container_last7(raw: str | None) -> str:
+    """Extract last 7 digits of container/packing number (invoice masks first 4 as xxxx)."""
+    s = normalize_id(raw)["normalized"]
+    digits = "".join(ch for ch in s if ch.isdigit())
+    return digits[-7:] if len(digits) >= 7 else digits
+
+
+def compute_weighted_row_diff(
+    pl_row: dict[str, Any],
+    inv_row: dict[str, Any],
+    weights: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """
+    Compute per-field % diff and weighted row % diff:
+      - weight: 40, mark: 30, description: 20, container: 10
+      - numeric diff = |a - b| / max(a, b) * 100
+    """
+    w = weights or {"weight": 40.0, "mark": 30.0, "description": 20.0, "container": 10.0}
+    pw = parse_eu_or_us_number(pl_row.get("gross_weight_kg"))
+    iw = parse_eu_or_us_number(inv_row.get("gross_weight_kg"))
+    weight_diff = (abs(pw - iw) / max(pw, iw) * 100.0) if (pw and iw and max(pw, iw) > 0) else 0.0
+
+    pm = normalize_id(pl_row.get("box_id") or pl_row.get("mark_no"))["normalized"]
+    im = normalize_id(inv_row.get("box_id") or inv_row.get("mark_no"))["normalized"]
+    mark_diff = 0.0 if (pm == im or not pm or not im) else 100.0
+
+    pc = container_last7(pl_row.get("packing_no"))
+    ic = container_last7(inv_row.get("packing_no"))
+    cont_diff = 0.0 if (pc == ic or not pc or not ic) else 100.0
+
+    row_pct = (
+        w["weight"] * weight_diff
+        + w["mark"] * mark_diff
+        + w["container"] * cont_diff
+    ) / sum(w.values())
+
+    return {
+        "weight_diff_pct": round(weight_diff, 2),
+        "mark_diff_pct": round(mark_diff, 2),
+        "container_diff_pct": round(cont_diff, 2),
+        "weighted_row_diff_pct": round(row_pct, 2),
+    }
+

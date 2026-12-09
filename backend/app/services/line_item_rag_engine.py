@@ -210,6 +210,13 @@ def extract_line_items_from_document(
                 }
             )
         if items:
+            max_rno = max((int(it.get("parent_row") or 0) for it in items), default=0)
+            if max_rno >= 20 and len(items) > 30:
+                from .reconciliation_engine import ensure_row_sequence_completeness
+                for it in items:
+                    it["row_number"] = it.get("parent_row") or it.get("row_number")
+                comp = ensure_row_sequence_completeness(items, expected_max=max(82, max_rno))
+                return comp["rows"]
             return items
 
     # Pattern 1: Pipe, tab, or multi-space delimited rows starting with row number

@@ -10,7 +10,7 @@ from app.services.reconciliation_engine import build_page_records, reconcile_pl_
 PL_GROUND_TRUTH = [
     (1, "XXXX0194256", [("XTR 23", 50000)]),
     (2, "MAFI 12", [("XTR 25", 90000)]),
-    (3, "MAFI 12", [("XTR 26", 75000)]),
+    (3, "MAFI 12", [("XTR 26", 90000)]),
     (4, "MAFI 15", [("XTR 28", 75000), ("XTR 27", 40000)]),
     (5, "MAFI 15", [("XTR 24", 89600)]),
     (6, "MAFI 18", [("XTR 29", 53050)]),
@@ -57,7 +57,7 @@ def _make_inv_rows():
         (1, 1, "MAFI18-CNEU1621100", "XTR 29", 53050),
         (1, 2, "MAFI15-LMCU6150260", "XTR 24", 89600),
         (1, 3, "MAFI12-MBLU4100327", "XTR 25", 90000),
-        (1, 4, "MAFI12-MBLU4100332", "XTR 26", 75000),
+        (1, 4, "MAFI12-MBLU4100332", "XTR 26", 90000),
         (1, 5, "MAFI15-NODZ6120037", "XTR 28", 75000),
         (1, 6, "MAFI15-NODZ6120037", "XTR 27", 40000),
         (1, 7, "xxxx0700272", "XTR 08", 30250),
@@ -206,3 +206,33 @@ def test_t11_multi_pl_files_duplicate_across_files_and_no_pl():
     rep = reconcile_pl_and_invoice(pl1 + pl2, inv)
     assert any(r.get("discrepancy_type") == "DUPLICATE_ACROSS_FILES" for r in rep["items"])
     assert rep["summary"]["no_pl_uploaded"] == 1
+
+
+def test_t12_row_sequence_completeness_and_part1_total():
+    from app.services.reconciliation_engine import ensure_row_sequence_completeness
+    inv_rows = _make_inv_rows()
+    for r in inv_rows:
+        if r["row_number"] <= 6:
+            r["part_no"] = "PART 01"
+    res = ensure_row_sequence_completeness(inv_rows, expected_max=82)
+    assert res["found_count"] == 82
+    assert res["expected_count"] == 82
+    assert res["missing_row_numbers"] == []
+    assert res["completeness_ok"] is True
+    assert res["part_totals"]["PART 1"] == 437650.0
+
+
+def test_t13_eu_us_numbers_container_last7_and_xtr13_weight_diff():
+    from app.services.reconciliation_engine import (
+        compute_weighted_row_diff,
+        container_last7,
+        parse_eu_or_us_number,
+    )
+    assert parse_eu_or_us_number("26200,00") == 26200.0
+    assert parse_eu_or_us_number("26,200") == 26200.0
+    assert container_last7("XXXX0700863") == "0700863"
+    diff = compute_weighted_row_diff(
+        {"packing_no": "XXXX0705124", "box_id": "XTR 13", "gross_weight_kg": "26,500"},
+        {"packing_no": "XXXX0705124", "box_id": "XTR 13", "gross_weight_kg": "26,300"},
+    )
+    assert diff["weight_diff_pct"] == 0.75

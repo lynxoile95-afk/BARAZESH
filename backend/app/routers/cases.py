@@ -1177,3 +1177,92 @@ def cancel_case_job(
     job = cancel_job(job_id)
     return job or {"status": "cancelled", "percent": 0}
 
+
+@router.post("/{case_id}/export-reconciliation-xlsx")
+def export_reconciliation_xlsx(
+    case_id: int,
+    payload: dict[str, Any],
+    user: User = Depends(get_current_user),
+):
+    """Export reconciliation report in the exact 4-sheet structure of Report.xlsx."""
+    import io
+    import openpyxl
+    from fastapi.responses import StreamingResponse
+
+    wb = openpyxl.Workbook()
+    # 1. Summary
+    ws_sum = wb.active
+    ws_sum.title = "Summary"
+    ws_sum.append(["خلاصه تطبیق Packing List و Material Balance"])
+    ws_sum.append([])
+    ws_sum.append(["وزن فیلدها در «درصد تغییر کل ردیف» (قابل‌تغییر)"])
+    ws_sum.append(["پارامتر", "مقدار"])
+    ws_sum.append(["وزن اختلاف وزن (Weight)", 0.4])
+    ws_sum.append(["وزن اختلاف Mark No.", 0.3])
+    ws_sum.append(["وزن اختلاف شرح کالا (Description)", 0.2])
+    ws_sum.append(["وزن اختلاف Container", 0.1])
+
+    # 2. Matched_Items
+    ws_match = wb.create_sheet("Matched_Items")
+    ws_match.append(["تطبیق ردیف‌های Packing List با فاکتور (Material Balance)"])
+    ws_match.append([
+        "#", "صفحه PL", "Container (PL)", "Mark / New Box ID (PL)",
+        "شرح (PL)", "Gross kg (PL)", "Row فاکتور", "Container (فاکتور)",
+        "Mark (فاکتور)", "وزن فاکتور kg", "اختلاف وزن %", "وضعیت",
+    ])
+    for idx, it in enumerate(payload.get("matched_with_discrepancies", []), 1):
+        ws_match.append([
+            idx,
+            it.get("pl_page") or "",
+            it.get("pl_packing_code") or it.get("packing_code") or "",
+            it.get("box_id") or "",
+            it.get("item_title") or "",
+            it.get("pl_weight_kg") or "",
+            it.get("inv_row") or "",
+            it.get("packing_code") or "",
+            it.get("box_id") or "",
+            it.get("inv_weight_kg") or "",
+            it.get("error_probability") or 0,
+            it.get("status") or "OK",
+        ])
+
+    # 3. Invoice_Only
+    ws_inv = wb.create_sheet("Invoice_Only")
+    ws_inv.append(["ردیف‌های فاکتور که در Packing List نیستند (تیک صورتی)"])
+    ws_inv.append(["Row فاکتور", "Part", "Container (فاکتور — خوانش اسکن)", "وزن ردیف kg", "وضعیت", "توضیح"])
+    for it in payload.get("in_invoice_not_in_pl", []):
+        ws_inv.append([
+            it.get("inv_row") or "",
+            it.get("part_no") or "",
+            it.get("packing_code") or "",
+            it.get("gross_weight_kg") or "",
+            "🩷 فقط در فاکتور",
+            it.get("result_text") or "در Packing List یافت نشد",
+        ])
+
+    # 4. PL_Only
+    ws_pl = wb.create_sheet("PL_Only")
+    ws_pl.append(["ردیف‌های Packing List که در فاکتور نیستند (تیک قرمز)"])
+    ws_pl.append(["Container", "Mark", "شرح", "Gross kg", "وضعیت"])
+    pl_only = payload.get("in_pl_not_in_invoice", [])
+    if not pl_only:
+        ws_pl.append(["— موردی یافت نشد —"])
+    else:
+        for it in pl_only:
+            ws_pl.append([
+                it.get("packing_code") or "",
+                it.get("box_id") or "",
+                it.get("item_title") or "",
+                it.get("gross_weight_kg") or "",
+                "🔴 فقط در PL",
+            ])
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="Report_case_{case_id}.xlsx"'},
+    )
+

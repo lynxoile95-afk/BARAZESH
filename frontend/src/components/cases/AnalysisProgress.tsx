@@ -35,35 +35,21 @@ export const AnalysisProgress: React.FC<AnalysisProgressProps> = ({
       return;
     }
 
-    let rafId = 0;
-    let lastTime = performance.now();
+    const timer = window.setInterval(() => {
+      setDisplayed((cur) => {
+        const cap = status === "processing" ? 95 : 100;
+        const tgt = Math.min(cap, Math.max(cur, targetPercent));
+        if (cur < tgt) {
+          return Math.min(cap, cur + Math.max(0.5, (tgt - cur) * 0.25));
+        }
+        if (status === "processing" && cur < 95) {
+          return Math.min(95, cur + 0.5);
+        }
+        return cur;
+      });
+    }, 200);
 
-    const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - lastTime) / 1000);
-      lastTime = now;
-
-      const cur = displayedRef.current;
-      const cap = status === "processing" ? 95 : 100;
-      const tgt = Math.min(cap, Math.max(cur, targetPercent));
-
-      let next = cur;
-      if (cur < tgt) {
-        const gap = tgt - cur;
-        const step = Math.min(gap, Math.max(0.8 * dt, Math.min(2.5 * dt, gap * 0.25)));
-        next = cur + step;
-      } else if (status === "processing" && cur < 95) {
-        // Smoothly glide toward 95% (~2.5%/s) while processing, then jump to 100% on done
-        next = Math.min(95, cur + 2.5 * dt);
-      }
-
-      if (Math.abs(next - cur) > 0.005) {
-        setDisplayed(next);
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    return () => window.clearInterval(timer);
   }, [status, targetPercent]);
 
   const rounded = Math.min(100, Math.max(0, Math.round(displayed)));

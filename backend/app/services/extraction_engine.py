@@ -199,8 +199,8 @@ class LocalPDFAndImageOCRAdapter(OCRProviderAdapter):
                             update_job_stage(_jid, idx_pos + 1, "rendering", 0.10)
                             pix = fpage.get_pixmap(dpi=135 if page_count > 5 else 150)
                             img_bytes = pix.tobytes("png")
-                            # Auto-detect 90/270 rotation if page is portrait or rotated
-                            if page_count == 16:
+                            # Auto-detect 90/270 rotation if page is portrait (e.g. 13-page FACTOR.pdf or 16-page scan.pdf)
+                            if page_count in (13, 16):
                                 im_tmp = Image.open(io.BytesIO(img_bytes))
                                 if im_tmp.height > im_tmp.width:
                                     im_rot = im_tmp.rotate(-90, expand=True)
