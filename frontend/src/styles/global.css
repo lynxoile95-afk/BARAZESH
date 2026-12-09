@@ -1,0 +1,133 @@
+@import "tailwindcss";
+@import "vazirmatn/Vazirmatn-font-face.css";
+@import "@fontsource/lalezar/400.css";
+@import "@fontsource/aref-ruqaa/400.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/600.css";
+@import "./tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--color-bg-page);
+  color: var(--color-ink);
+  font-family: "Vazirmatn", "Inter", system-ui, -apple-system, sans-serif;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[lang="en"] {
+  font-family: "Inter", "Vazirmatn", system-ui, -apple-system, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--color-bg-page);
+  color: var(--color-ink);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Decorative Display Font — strictly for Hero & Login Mihrab Headings */
+.font-display-persian {
+  font-family: "Lalezar", "Aref Ruqaa", "Vazirmatn", serif;
+  letter-spacing: 0.01em;
+}
+
+html[lang="en"] .font-display-persian {
+  font-family: "Inter", "Vazirmatn", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Keyboard Accessibility — Clear Golden Focus Ring */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+/* Primary Turquoise Button */
+.btn-turquoise {
+  background: linear-gradient(135deg, var(--color-turquoise-strong), #0B7B89);
+  color: #ffffff;
+  border: 1px solid rgba(201, 162, 39, 0.35);
+  border-radius: 0.5rem;
+  box-shadow: 0 3px 10px rgba(14, 140, 155, 0.22);
+  transition: transform 0.14s ease, filter 0.16s ease, box-shadow 0.16s ease;
+  cursor: pointer;
+}
+
+.btn-turquoise:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 5px 14px rgba(14, 140, 155, 0.32);
+}
+
+.btn-turquoise:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-turquoise:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Surface Card */
+.arena-card {
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-card);
+}
+
+/* Login Mihrab Opening Entrance Animation */
+@keyframes mihrabOpen {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-mihrab-open {
+  animation: mihrabOpen 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes panelFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-panel-in {
+  animation: panelFadeIn 0.22s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  .animate-mihrab-open,
+  .animate-panel-in {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
