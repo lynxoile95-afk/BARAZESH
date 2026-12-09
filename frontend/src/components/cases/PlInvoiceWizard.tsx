@@ -156,15 +156,13 @@ export const PlInvoiceWizard: React.FC<Props> = ({
   };
 
   const handleCompare = async () => {
-    const validPl = plItems.filter((r) => r.item_name.trim() !== "");
-    const validInv = invItems.filter((r) => r.item_name.trim() !== "");
-    if (validPl.length === 0 || validInv.length === 0) {
+    if (plItems.length === 0 || invItems.length === 0) {
       setMsg({
         type: "err",
         text: tText(
           lang,
-          "برای تحلیل و مقایسه، هر دو جدول Packing List و فاکتور خرید باید حداقل یک ردیف با «شرح کالا» تکمیل‌شده داشته باشند.",
-          "Both Packing List and Commercial Invoice must have at least one row with a filled Item Description."
+          "برای تحلیل و مقایسه، هر دو جدول Packing List و فاکتور خرید باید حداقل یک ردیف داشته باشند.",
+          "Both Packing List and Commercial Invoice must have at least one row."
         ),
       });
       return;
