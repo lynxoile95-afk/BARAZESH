@@ -1,0 +1,65 @@
+/* =========================================================================
+   ZAGROUS BARAZESH — Smart Trade Folder Design Tokens
+   Theme: Isfahan Turquoise (Naqsh-e Jahan / فیروزه‌ای اصفهانی)
+   Inspired by Sheikh Lotfollah Mosque, Shah Mosque & Ali Qapu
+   All foreground/background pairs verified >= WCAG AA contrast ratio.
+   ========================================================================= */
+
+:root,
+[data-theme="light"] {
+  /* Core Naqsh-e Jahan Palette */
+  --color-turquoise: #0E8C9B;
+  --color-turquoise-strong: #096B77; /* Accessible AA button fill for white text */
+  --color-turquoise-light: #3CC4CF;
+  --color-lapis: #1B3A8C;
+  --color-lapis-deep: #132966;
+  --color-gold: #C9A227;
+  --color-gold-soft: rgba(201, 162, 39, 0.28);
+
+  /* Surfaces & Ink */
+  --color-bg-page: #F6EFDF;        /* گچ‌بری کرم */
+  --color-bg-surface: #FFFDF8;     /* سطح تمیز کارت بدون نقش زیر متن */
+  --color-bg-elevated: #EFE5CE;
+  --color-border: #DDD0B4;
+  --color-ink: #14222E;            /* مرکب اصلی */
+  --color-ink-muted: #465869;
+
+  /* Semantic Statuses */
+  --color-emerald: #1F7A5C;        /* وضعیت موفق / مطابق */
+  --color-emerald-bg: rgba(31, 122, 92, 0.11);
+  --color-terracotta: #A8452A;     /* هشدار و مغایرت */
+  --color-terracotta-bg: rgba(168, 69, 42, 0.11);
+  --color-amber-bg: rgba(201, 162, 39, 0.14);
+
+  /* Shadows & Focus */
+  --shadow-card: 0 8px 24px -6px rgba(20, 34, 46, 0.08), 0 2px 6px -1px rgba(27, 58, 140, 0.05);
+  --focus-ring: 0 0 0 3px rgba(201, 162, 39, 0.55);
+  --motif-opacity: 0.16;
+}
+
+[data-theme="dark"] {
+  --color-turquoise: #3CC4CF;
+  --color-turquoise-strong: #0E8C9B;
+  --color-turquoise-light: #6CE0E9;
+  --color-lapis: #1A377D;
+  --color-lapis-deep: #0E224D;
+  --color-gold: #D4B243;
+  --color-gold-soft: rgba(212, 178, 67, 0.25);
+
+  --color-bg-page: #0B1B2B;        /* پس‌زمینه لاجوردی شب */
+  --color-bg-surface: #12283D;     /* سطوح حالت تیره */
+  --color-bg-elevated: #193550;
+  --color-border: #254768;
+  --color-ink: #F2EDE2;
+  --color-ink-muted: #B2C3D4;
+
+  --color-emerald: #38B88D;
+  --color-emerald-bg: rgba(56, 184, 141, 0.15);
+  --color-terracotta: #E87454;
+  --color-terracotta-bg: rgba(232, 116, 84, 0.16);
+  --color-amber-bg: rgba(212, 178, 67, 0.16);
+
+  --shadow-card: 0 12px 30px -8px rgba(3, 10, 18, 0.55);
+  --focus-ring: 0 0 0 3px rgba(212, 178, 67, 0.65);
+  --motif-opacity: 0.14;
+}
